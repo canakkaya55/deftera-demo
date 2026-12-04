@@ -2,7 +2,7 @@ FROM php:8.2-cli
 
 # PDO SQLite + GD (fatura PDF/görsel üretimi için)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+ && apt-get install -y --no-install-recommends libsqlite3-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
  && docker-php-ext-install pdo pdo_sqlite gd \
  && rm -rf /var/lib/apt/lists/*
