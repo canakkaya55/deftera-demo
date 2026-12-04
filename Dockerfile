@@ -14,9 +14,9 @@ COPY . /app
 RUN mkdir -p storage/logs storage/ebelge storage/ebelge/inbox storage/ebelge/outbox \
  && chmod -R 0777 storage
 
-# Render $PORT verir; built-in sunucu birden fazla isteği paralel karşılasın.
+# Render $PORT verir. NOT: PHP_CLI_SERVER_WORKERS (deneysel çoklu-worker) statik
+# dosyalarda rastgele "canceled" hatası verdiği için kullanılmıyor (tek worker güvenli).
 ENV PORT=10000
-ENV PHP_CLI_SERVER_WORKERS=4
 
 EXPOSE 10000
 CMD ["sh","-c","php -d memory_limit=256M -S 0.0.0.0:${PORT} -t public public/index.php"]
