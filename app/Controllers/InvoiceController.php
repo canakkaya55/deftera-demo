@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\DB;
+use App\Services\BulkInvoiceImporter;
 use App\Services\Codes;
 use App\Services\EBelge\EBelgeService;
 use App\Services\InvoiceService;
@@ -263,6 +264,94 @@ final class InvoiceController
         $disp = input('view') === '1' ? 'inline' : 'attachment';
         header('Content-Disposition: ' . $disp . '; filename="' . preg_replace('/[^A-Za-z0-9_-]/', '', ($inv['number'] ?: $inv['uuid'])) . '.xml"');
         echo $xml;
+        exit;
+    }
+
+    // -----------------------------------------------------------------
+    // Excel / CSV ile TOPLU fatura içe aktarma
+    // -----------------------------------------------------------------
+
+    public function importForm(): void
+    {
+        Auth::requireCompany();
+        view('invoices/import', [
+            'title'    => 'Excel / CSV ile Toplu Fatura',
+            'headers'  => BulkInvoiceImporter::TEMPLATE_HEADERS,
+            'company'  => Auth::company(),
+        ]);
+    }
+
+    public function import(): void
+    {
+        require_post();
+        $cid = Auth::requireCompany();
+
+        $file = $_FILES['file'] ?? null;
+        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE || !is_uploaded_file($file['tmp_name'] ?? '')) {
+            flash('danger', 'Lütfen bir .xlsx veya .csv dosyası seçin.');
+            redirect('invoices/import');
+        }
+        if (($file['error'] ?? 0) !== UPLOAD_ERR_OK) {
+            flash('danger', 'Dosya yüklenemedi (hata kodu ' . (int)$file['error'] . ').');
+            redirect('invoices/import');
+        }
+        if (($file['size'] ?? 0) > 5 * 1024 * 1024) {
+            flash('danger', 'Dosya çok büyük (en fazla 5 MB).');
+            redirect('invoices/import');
+        }
+
+        $autoCreate = (string)input('auto_create', '1') === '1';
+        $approve    = (string)input('approve', '') === '1';
+
+        try {
+            $rows = BulkInvoiceImporter::readFile($file['tmp_name'], (string)$file['name']);
+            $res  = BulkInvoiceImporter::import($cid, Auth::id(), Auth::company() ?? [], $rows, $autoCreate, $approve);
+        } catch (RuntimeException $e) {
+            flash('danger', e($e->getMessage()));
+            redirect('invoices/import');
+        }
+
+        $parts = [];
+        if ($res['invoices'] > 0) {
+            $parts[] = '<b>' . $res['invoices'] . '</b> fatura (' . $res['lines'] . ' kalem) oluşturuldu' . ($approve ? ' ve onaylandı' : ' (taslak)') . '.';
+        }
+        if ($res['contacts_created'] > 0) {
+            $parts[] = '<b>' . $res['contacts_created'] . '</b> yeni cari eklendi.';
+        }
+        $msg = $parts ? implode(' ', $parts) : 'Hiç fatura oluşturulamadı.';
+
+        foreach (array_slice($res['warnings'], 0, 10) as $w) {
+            $msg .= '<br><span class="text-warning-emphasis">⚠ ' . e($w) . '</span>';
+        }
+        if ($res['errors']) {
+            $msg .= '<br><b>' . count($res['errors']) . ' hata:</b>';
+            foreach (array_slice($res['errors'], 0, 15) as $er) {
+                $msg .= '<br><span class="text-danger">• ' . e($er) . '</span>';
+            }
+            if (count($res['errors']) > 15) {
+                $msg .= '<br><span class="text-danger">… ve ' . (count($res['errors']) - 15) . ' hata daha.</span>';
+            }
+        }
+
+        flash($res['invoices'] > 0 ? 'success' : 'danger', $msg, true);
+        if ($res['invoices'] > 0) {
+            redirect('invoices', ['dir' => 'satis', 'status' => $approve ? 'ONAYLI' : 'TASLAK']);
+        }
+        redirect('invoices/import');
+    }
+
+    public function importTemplate(): void
+    {
+        Auth::requireCompany();
+        $delim = ';';
+        $out = "\xEF\xBB\xBF"; // Excel'in UTF-8 tanıması için BOM
+        $out .= implode($delim, BulkInvoiceImporter::TEMPLATE_HEADERS) . "\r\n";
+        foreach (BulkInvoiceImporter::TEMPLATE_SAMPLES as $row) {
+            $out .= implode($delim, array_map(fn($c) => str_contains((string)$c, $delim) ? '"' . str_replace('"', '""', (string)$c) . '"' : (string)$c, $row)) . "\r\n";
+        }
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="deftera-toplu-fatura-sablonu.csv"');
+        echo $out;
         exit;
     }
 }

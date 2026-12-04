@@ -16,6 +16,7 @@ final class EBelgeService
 {
     public const PROVIDERS = [
         'demo'   => 'Demo Entegratör (Test)',
+        'dogan'  => 'Doğan e-Portal',
         'custom' => 'Özel Entegratör (API şablonu)',
     ];
 
@@ -23,6 +24,7 @@ final class EBelgeService
     {
         $company['ebelge_password'] = \App\Core\Crypto::decrypt($company['ebelge_password'] ?? '');
         return match ($company['ebelge_provider'] ?? 'demo') {
+            'dogan'  => new DoganEPortalProvider($company),
             'custom' => new IntegratorTemplateProvider($company),
             default => new DemoProvider($company),
         };

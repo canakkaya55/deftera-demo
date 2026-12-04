@@ -63,6 +63,9 @@ $routes = [
     'invoices/print'     => [C\InvoiceController::class, 'print'],
     'invoices/xml'       => [C\InvoiceController::class, 'xml'],
     'invoices/copy'      => [C\InvoiceController::class, 'copy'],
+    'invoices/import'    => [C\InvoiceController::class, 'importForm'],
+    'invoices/import-run' => [C\InvoiceController::class, 'import'],
+    'invoices/import-template' => [C\InvoiceController::class, 'importTemplate'],
 
     // e-Belge
     'ebelge'             => [C\EBelgeController::class, 'index'],

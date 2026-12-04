@@ -4,6 +4,7 @@
     <div class="d-flex gap-2">
         <a href="<?= e(url('invoices', array_diff_key($_GET, ['r' => 1, 'page' => 1]) + ['export' => 'csv'])) ?>" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> Excel</a>
         <?php if (!$isSale): ?><a href="<?= url('ebelge/inbox') ?>" class="btn btn-outline-primary"><i class="bi bi-upload"></i> e-Fatura XML Yükle</a><?php endif; ?>
+        <?php if ($isSale): ?><a href="<?= url('invoices/import') ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-spreadsheet"></i> Excel'den Toplu Fatura</a><?php endif; ?>
         <a href="<?= url('invoices/create', ['dir' => $dir]) ?>" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni <?= $isSale ? 'Satış' : 'Alış' ?> Faturası</a>
     </div>
 </div>
