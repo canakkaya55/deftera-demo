@@ -7,7 +7,9 @@ declare(strict_types=1);
 if (PHP_SAPI === 'cli-server') {
     $uri = urldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
     $file = __DIR__ . $uri;
-    if ($uri !== '/' && is_file($file)) {
+    // Sadece gerçek statik dosyalar (css/js/görsel). index.php gibi .php
+    // uzantılı girişleri ASLA kısa devre yapma; onlar uygulamaya gitmeli.
+    if ($uri !== '/' && !preg_match('/\.php$/i', $uri) && is_file($file)) {
         return false; // yerleşik sunucu dosyayı doğrudan sunsun
     }
 }
