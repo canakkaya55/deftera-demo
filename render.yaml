@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: deftera-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true

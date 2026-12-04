@@ -1,0 +1,6 @@
+storage/database.sqlite
+storage/logs/*
+storage/ebelge/inbox/*
+storage/ebelge/outbox/*
+*.zip
+.DS_Store

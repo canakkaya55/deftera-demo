@@ -1,0 +1,8 @@
+.git
+*.bat
+storage/database.sqlite
+storage/logs/*
+storage/ebelge/inbox/*
+storage/ebelge/outbox/*
+node_modules
+*.zip
