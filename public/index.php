@@ -1,6 +1,17 @@
 <?php
 declare(strict_types=1);
 
+// PHP yerleşik sunucusu (Docker/Render) router'ı HER istek için çağırır.
+// Var olan statik dosyaları (css/js/görsel) olduğu gibi sun; aksi halde
+// tümü uygulamaya yönlenip login HTML'i döner ve CSS/JS bozulur.
+if (PHP_SAPI === 'cli-server') {
+    $uri = urldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
+    $file = __DIR__ . $uri;
+    if ($uri !== '/' && is_file($file)) {
+        return false; // yerleşik sunucu dosyayı doğrudan sunsun
+    }
+}
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Controllers as C;
